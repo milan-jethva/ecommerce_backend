@@ -1,0 +1,34 @@
+from sqlalchemy.orm import Session
+from models.user import User
+from schemas.user import UserCreate
+from core.security import hash_password
+
+def get_user_by_email(db: Session, email: str):
+    return db.query(User).filter(
+        User.email == email,
+        User.is_deleted == False
+    ).first()
+
+def get_user_by_username(db: Session, username: str):
+    return db.query(User).filter(
+        User.username == username,
+        User.is_deleted == False
+    ).first()
+
+def get_user_by_id(db: Session, user_id: int):
+    return db.query(User).filter(
+        User.id == user_id,
+        User.is_deleted == False
+    ).first()
+
+def create_user(db: Session, user_data: UserCreate):
+    hashed = hash_password(user_data.password)
+    db_user = User(
+        email=user_data.email,
+        username=user_data.username,
+        password=hashed,
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
