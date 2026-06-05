@@ -1,6 +1,7 @@
 from fastapi import FastAPI,Depends
 from app.core.config import settings
 from app.api.auth import router as auth_router
+from app.api.products import router as products_router
 from app.core.dependencies import get_current_active_user
 from app.schemas.user import UserResponse
 app = FastAPI(
@@ -8,6 +9,7 @@ app = FastAPI(
     version="1.0.0",
 )
 app.include_router(auth_router)
+app.include_router(products_router)
 @app.get("/health")
 def health_check():
     return {"status":"ok"}
