@@ -1,7 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,Depends
 from app.core.config import settings
 from app.api.auth import router as auth_router
-
+from app.core.dependencies import get_current_active_user
+from app.schemas.user import UserResponse
 app = FastAPI(
     title = "Ecommerce API",
     version="1.0.0",
@@ -10,3 +11,7 @@ app.include_router(auth_router)
 @app.get("/health")
 def health_check():
     return {"status":"ok"}
+
+@app.get("/me", response_model=UserResponse)
+def get_me(current_user = Depends(get_current_active_user)):
+    return current_user
