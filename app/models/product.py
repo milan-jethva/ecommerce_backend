@@ -12,5 +12,6 @@ class Product(Base):
     stock = Column(Integer, default=0)
     is_available = Column(Boolean, default=True)
     category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
-
+    
+    cart_items = relationship("CartItem", back_populates="product")
     category = relationship("Category", back_populates="products")

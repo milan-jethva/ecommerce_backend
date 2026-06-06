@@ -1,6 +1,8 @@
 from sqlalchemy import Column,String,Integer,Enum,Boolean
 from app.db.base import Base
 import enum
+from sqlalchemy.orm import relationship
+
 
 class UserRole(str,enum.Enum):
     customer ="customer"
@@ -15,4 +17,4 @@ class User(Base):
     role = Column(Enum(UserRole), default=UserRole.customer)
     is_active = Column(Boolean, default=True)
     is_verified = Column(Boolean, default=False)
-
+    cart = relationship("Cart", back_populates="user", uselist=False)
