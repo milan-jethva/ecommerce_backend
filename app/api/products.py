@@ -12,8 +12,14 @@ from app.crud.product import (
     get_product_by_id, update_product, delete_product
 )
 from app.core.dependencies import get_current_active_user, get_admin_user
+from app.services.cache_service import (
+    get_cached, set_cache, clear_products_cache,
+    clear_categories_cache, PRODUCTS_CACHE_KEY, CATEGORIES_CACHE_KEY
+)
+from app.schemas.product import ProductResponse, CategoryResponse
 
 router = APIRouter(tags=["Products"])
+
 
 # --- Category routes ---
 
@@ -25,16 +31,31 @@ def create_new_category(
 ):
     existing = get_category_by_name(db, data.name)
     if existing:
-        raise HTTPException(
-            status_code=400,
-            detail="Category already exists"
-        )
-    return create_category(db, data)
+        raise HTTPException(status_code=400, detail="Category already exists")
+    category = create_category(db, data)
+
+    # clear cache so next GET gets fresh data
+    clear_categories_cache()
+
+    return category
 
 
 @router.get("/categories", response_model=List[CategoryResponse])
 def get_categories(db: Session = Depends(get_db)):
-    return get_all_categories(db)
+
+    # check cache first
+    cached = get_cached(CATEGORIES_CACHE_KEY)
+    if cached:
+        return cached
+
+    # cache miss — get from DB
+    categories = get_all_categories(db)
+
+    # save to cache
+    data = [CategoryResponse.model_validate(c).model_dump() for c in categories]
+    set_cache(CATEGORIES_CACHE_KEY, data)
+
+    return categories
 
 
 @router.get("/categories/{category_id}", response_model=CategoryResponse)
@@ -53,7 +74,21 @@ def get_products(
     limit: int = 10,
     db: Session = Depends(get_db)
 ):
-    return get_all_products(db, skip=skip, limit=limit)
+    # only cache first page
+    if skip == 0 and limit == 10:
+        cached = get_cached(PRODUCTS_CACHE_KEY)
+        if cached:
+            return cached
+
+    # cache miss — get from DB
+    products = get_all_products(db, skip=skip, limit=limit)
+
+    # save first page to cache
+    if skip == 0 and limit == 10:
+        data = [ProductResponse.model_validate(p).model_dump(mode="json") for p in products]
+        set_cache(PRODUCTS_CACHE_KEY, data)
+
+    return products
 
 
 @router.get("/products/{product_id}", response_model=ProductResponse)
@@ -74,7 +109,13 @@ def create_new_product(
         category = get_category_by_id(db, data.category_id)
         if not category:
             raise HTTPException(status_code=404, detail="Category not found")
-    return create_product(db, data)
+
+    product = create_product(db, data)
+
+    # clear cache — product list changed
+    clear_products_cache()
+
+    return product
 
 
 @router.put("/products/{product_id}", response_model=ProductResponse)
@@ -87,6 +128,10 @@ def update_existing_product(
     product = update_product(db, product_id, data)
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+
+    # clear cache — product data changed
+    clear_products_cache()
+
     return product
 
 
@@ -99,3 +144,6 @@ def delete_existing_product(
     product = delete_product(db, product_id)
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+
+    # clear cache — product deleted
+    clear_products_cache()
