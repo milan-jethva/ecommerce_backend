@@ -15,3 +15,4 @@ class Product(Base):
     
     cart_items = relationship("CartItem", back_populates="product")
     category = relationship("Category", back_populates="products")
+    order_items = relationship("OrderItem", back_populates="product")

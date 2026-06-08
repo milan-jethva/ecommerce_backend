@@ -6,6 +6,8 @@ from app.core.dependencies import get_current_active_user
 from app.schemas.user import UserResponse
 from app.api.cart import router as cart_router
 
+from app.api.order import router as orders_router
+
 
 app = FastAPI(
     title = "Ecommerce API",
@@ -15,7 +17,7 @@ app.include_router(auth_router)
 app.include_router(products_router)
 
 app.include_router(cart_router)
-
+app.include_router(orders_router)
 @app.get("/health")
 def health_check():
     return {"status":"ok"}
